@@ -38,18 +38,24 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
+// Entry text — the final call, fixed at build time. Must stay within the
+// 1-400 character gate (currently 255 chars); do not edit the call itself.
 const ENTRY =
   "Bitcoin reclaims $50,000 tomorrow as the relief rally off Saturday's " +
   "$40,875 quantum-panic low runs into Wednesday's Fed decision, with the " +
   "expected 25bp hike already priced in and forced sellers exhausted. " +
   "The call is dead on a daily close below $45,000.";
 
-// Gate: /output/entry.txt must be UTF-8 text of 1 to 400 characters.
-const chars = [...ENTRY].length;
-if (chars < 1 || chars > 400) {
-  throw new Error(`entry is ${chars} characters, outside the 1-400 gate`);
+// Write the entry, failing fast if it would violate the 1-400 char gate:
+// empty output or overlong text must never reach /output/entry.txt.
+function writeEntry(text: string, outDir: string): void {
+  const chars = [...text].length;
+  if (chars < 1 || chars > 400) {
+    throw new Error(`entry is ${chars} characters, outside the 1-400 gate`);
+  }
+  mkdirSync(outDir, { recursive: true });
+  writeFileSync(join(outDir, "entry.txt"), text, "utf8");
 }
 
 const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
-mkdirSync(outDir, { recursive: true });
-writeFileSync(join(outDir, "entry.txt"), ENTRY, "utf8");
+writeEntry(ENTRY, outDir);
